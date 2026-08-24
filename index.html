@@ -199,6 +199,7 @@
         <!-- ACTIONS BAR -->
         <div class="actions">
           <button class="btn-preview" onclick="previewInvoice()">👁️ Preview</button>
+          <button class="btn-wa" onclick="sendWhatsApp()">💬 WhatsApp</button>
           <button class="btn-pdf" onclick="savePDF()">📥 Direct PDF</button>
           <button class="btn-print" onclick="printInvoice()">🖨️ Print</button>
           <button class="btn-save-hist" onclick="saveCurrentInvoiceToHistory()">💾 Save to History</button>
@@ -213,6 +214,7 @@
     <div class="modal-content">
       <span class="close" onclick="closePreview()">&times;</span>
       <div class="preview-actions">
+        <button class="btn-wa" onclick="sendWhatsApp()">💬 Send via WhatsApp</button>
         <button class="btn-pdf" onclick="savePDF()">📥 Download PDF</button>
         <button class="btn-print" onclick="printInvoice()">🖨️ Print</button>
       </div>

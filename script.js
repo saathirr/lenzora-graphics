@@ -735,6 +735,94 @@ function savePDF() {
   }
 }
 
+// ===== WHATSAPP SHARING & PDF INTEGRATION =====
+async function sendWhatsApp() {
+  const formData = getFormData();
+  const totals = calcTotals();
+  const rawPhone = formData.clientPhone || '';
+  const clientName = formData.clientName || 'Client';
+  const invoiceNo = formData.invoiceNo || 'INV';
+  const totalAmount = totals.symbol + ' ' + formatMoney(totals.total);
+  const dueDate = formData.dueDate || '';
+
+  // Clean phone number (keep digits only)
+  const cleanPhone = rawPhone.replace(/\D/g, '');
+
+  // Formatted message
+  const message = `*INVOICE FROM LENZORA*\n\n` +
+    `Hello ${clientName},\n` +
+    `Here is your invoice *${invoiceNo}*.\n\n` +
+    `📌 *Amount Due:* ${totalAmount}\n` +
+    `📅 *Due Date:* ${dueDate}\n` +
+    `⚡ *Status:* ${formData.status}\n\n` +
+    `Thank you for your business!`;
+
+  // Render temp container for PDF Blob generation
+  const container = document.createElement('div');
+  container.style.position = 'absolute';
+  container.style.left = '-9999px';
+  container.style.top = '-9999px';
+  container.style.width = '800px';
+  container.innerHTML = generateInvoiceHTML();
+  document.body.appendChild(container);
+
+  let pdfFile = null;
+  const pdfFilename = `Lenzora_Invoice_${invoiceNo}.pdf`;
+
+  if (window.html2pdf) {
+    try {
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: pdfFilename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      const pdfBlob = await html2pdf().set(opt).from(container.firstElementChild).output('blob');
+      pdfFile = new File([pdfBlob], pdfFilename, { type: 'application/pdf' });
+    } catch (err) {
+      console.warn('PDF generation error for WhatsApp share:', err);
+    }
+  }
+
+  document.body.removeChild(container);
+
+  // Check if Native Web Share API supports file sharing (Mobile browsers)
+  if (pdfFile && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+    try {
+      await navigator.share({
+        title: `Invoice ${invoiceNo}`,
+        text: message,
+        files: [pdfFile]
+      });
+      return;
+    } catch (shareErr) {
+      if (shareErr.name !== 'AbortError') {
+        console.warn('Web share failed, falling back to direct WhatsApp link:', shareErr);
+      } else {
+        return;
+      }
+    }
+  }
+
+  // Desktop / Web Fallback:
+  // 1. Trigger PDF download
+  savePDF();
+
+  // 2. Open WhatsApp Web / App with pre-filled message
+  let waUrl = '';
+  if (cleanPhone) {
+    waUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
+  } else {
+    waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+  }
+
+  setTimeout(() => {
+    window.open(waUrl, '_blank');
+  }, 500);
+}
+
 function printInvoice() {
   const formData = getFormData();
   const printWin = window.open('', '_blank');

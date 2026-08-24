@@ -791,6 +791,9 @@ body.dark-theme .btn-row-action {
 .btn-preview { background: #3B82F6; color: #fff; }
 .btn-preview:hover { background: #2563EB; }
 
+.btn-wa { background: #25D366; color: #fff; }
+.btn-wa:hover { background: #1EBE5D; }
+
 .btn-pdf { background: #10B981; color: #fff; }
 .btn-pdf:hover { background: #059669; }
 
