@@ -19,6 +19,8 @@
 - **📜 Saved Invoices History Drawer**:
   - Save completed invoices to a searchable history panel.
   - Search, load, duplicate, or delete past invoices anytime.
+- **💬 Direct WhatsApp PDF Sharing**:
+  - Send formatted invoice summaries and attach `.pdf` documents directly via WhatsApp Web / WhatsApp Mobile app using native Web Share API.
 - **📄 Direct PDF Export**:
   - One-click `.pdf` document generation and download powered by `html2pdf.js`, formatted for A4 standard pages with print fallback.
 - **⚙️ Customizable Company & Bank Details**:
