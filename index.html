@@ -110,20 +110,22 @@
           </div>
 
           <div class="items-section">
-            <table id="itemsTable">
-              <thead>
-                <tr>
-                  <th class="col-no">#</th>
-                  <th class="col-desc">Description</th>
-                  <th class="col-qty">Qty</th>
-                  <th class="col-rate">Rate</th>
-                  <th class="col-amount">Amount</th>
-                  <th class="col-action">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="itemsBody">
-              </tbody>
-            </table>
+            <div class="table-responsive">
+              <table id="itemsTable">
+                <thead>
+                  <tr>
+                    <th class="col-no">#</th>
+                    <th class="col-desc">Description</th>
+                    <th class="col-qty">Qty</th>
+                    <th class="col-rate">Rate</th>
+                    <th class="col-amount">Amount</th>
+                    <th class="col-action">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="itemsBody">
+                </tbody>
+              </table>
+            </div>
             <div class="item-controls">
               <button class="btn-add" onclick="addItem()">+ Add Item</button>
               <button class="btn-clear-items" onclick="clearAllItems()">Clear Items</button>
