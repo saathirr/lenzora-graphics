@@ -3,131 +3,304 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#1a1a1a">
+  <meta name="theme-color" content="#FF6B00">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Lenzora">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <title>Lenzora Invoice</title>
+  <title>Lenzora Invoice Generator</title>
   <link rel="stylesheet" href="style.css">
+  <!-- html2pdf.js CDN for Direct PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body>
-  <div class="container">
-    <div class="invoice-wrapper" id="invoiceBody">
-      <img src="Lenzora logo.png" alt="" class="watermark-logo" id="watermarkImg">
-
-      <!-- HEADER -->
-      <div class="invoice-header">
-        <div class="header-left">
-          <img src="Lenzora logo.png" alt="Lenzora Logo" class="logo-img">
-          <div class="company-details">
-            <h1>Lenzora</h1>
-            <div class="tagline">Invoice / Receipt</div>
-          </div>
-        </div>
-        <div class="header-right">
-          <div class="doc-badge">INVOICE</div>
-          <div class="doc-field">
-            <label>Invoice No.</label>
-            <input type="text" id="invoiceNo" readonly>
-          </div>
-          <div class="doc-field">
-            <label>Date</label>
-            <input type="date" id="invoiceDate">
-          </div>
-          <div class="doc-field">
-            <label>Due Date</label>
-            <input type="date" id="dueDate">
-          </div>
+  <div class="app-wrapper">
+    <!-- APP TOOLBAR -->
+    <header class="top-toolbar">
+      <div class="toolbar-left">
+        <div class="app-brand">
+          <span class="brand-icon">⚡</span>
+          <span class="brand-name">Lenzora Engine</span>
         </div>
       </div>
-
-      <!-- BODY -->
-      <div class="invoice-body">
-        <div class="parties">
-          <div class="to">
-            <h3>Bill To</h3>
-            <input type="text" id="clientName" placeholder="Client Name">
-            <input type="text" id="clientAddress" placeholder="Address">
-            <input type="text" id="clientEmail" placeholder="Email">
-            <input type="text" id="clientPhone" placeholder="Phone">
-          </div>
+      <div class="toolbar-center">
+        <div class="toolbar-group">
+          <label for="currencySelect">Currency:</label>
+          <select id="currencySelect" onchange="onCurrencyChange()">
+            <option value="LKR">LKR (Rs.)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="INR">INR (₹)</option>
+            <option value="AED">AED (د.إ)</option>
+            <option value="AUD">AUD ($)</option>
+            <option value="CAD">CAD ($)</option>
+            <option value="SGD">SGD ($)</option>
+          </select>
         </div>
-
-        <div class="items-section">
-          <table id="itemsTable">
-            <thead>
-              <tr>
-                <th class="col-no">#</th>
-                <th class="col-desc">Description</th>
-                <th class="col-qty">Qty</th>
-                <th class="col-rate">Rate</th>
-                <th class="col-amount">Amount</th>
-                <th class="col-action"></th>
-              </tr>
-            </thead>
-            <tbody id="itemsBody">
-            </tbody>
-          </table>
-          <button class="btn-add" onclick="addItem()">+ Add Item</button>
-        </div>
-
-        <div class="totals-section">
-          <div class="totals-left">
-            <div class="form-group">
-              <label>Notes</label>
-              <textarea id="notes" rows="3" placeholder="Thank you for your business"></textarea>
-            </div>
-          </div>
-          <div class="totals-right">
-            <div class="total-row">
-              <span>Subtotal</span>
-              <span id="subtotal">0.00</span>
-            </div>
-            <div class="total-row">
-              <span>Discount (%)</span>
-              <span><input type="number" id="discount" value="0" min="0" max="100" oninput="calcTotals()"> %</span>
-            </div>
-            <div class="total-row">
-              <span>Tax (%)</span>
-              <span><input type="number" id="tax" value="0" min="0" max="100" oninput="calcTotals()"> %</span>
-            </div>
-            <div class="total-row grand-total">
-              <span>Total</span>
-              <span id="total">0.00</span>
-            </div>
-          </div>
+        <div class="toolbar-group">
+          <label for="statusSelect">Status:</label>
+          <select id="statusSelect" onchange="onStatusChange()">
+            <option value="DRAFT">Draft</option>
+            <option value="PENDING" selected>Pending</option>
+            <option value="PAID">Paid</option>
+            <option value="OVERDUE">Overdue</option>
+          </select>
         </div>
       </div>
+      <div class="toolbar-right">
+        <button class="btn-tb" onclick="openHistoryDrawer()" title="Invoice History">
+          <span>📜</span> History
+        </button>
+        <button class="btn-tb" onclick="openSettingsModal()" title="Company & Bank Settings">
+          <span>⚙️</span> Settings
+        </button>
+        <button class="btn-tb" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+          <span>🌙</span>
+        </button>
+      </div>
+    </header>
 
-      <!-- FOOTER -->
-      <div class="invoice-footer">
-        <div class="footer-content">
-          <div class="footer-col">
-            <h4>Contact</h4>
-            <p>+94 76 1736 756</p>
+    <!-- INVOICE CONTAINER -->
+    <main class="container">
+      <div class="invoice-wrapper" id="invoiceBody">
+        <!-- Status Stamp Overlay -->
+        <div class="status-stamp stamp-pending" id="statusStamp">PENDING</div>
+
+        <!-- Watermark -->
+        <img src="Lenzora logo.png" alt="" class="watermark-logo" id="watermarkImg">
+
+        <!-- HEADER -->
+        <div class="invoice-header">
+          <div class="header-left">
+            <img src="Lenzora logo.png" alt="Lenzora Logo" class="logo-img" id="headerLogo">
+            <div class="company-details">
+              <h1 id="companyTitle">Lenzora</h1>
+              <div class="tagline" id="companyTagline">Invoice / Receipt</div>
+            </div>
           </div>
-          <div class="footer-col footer-card">
-            <img src="Lenzora Card.png" alt="Payment Cards" class="footer-card-img">
+          <div class="header-right">
+            <div class="doc-badge" id="docBadge">INVOICE</div>
+            <div class="doc-field">
+              <label>Invoice No.</label>
+              <input type="text" id="invoiceNo" oninput="autoSaveDraft()">
+            </div>
+            <div class="doc-field">
+              <label>Date</label>
+              <input type="date" id="invoiceDate" onchange="autoSaveDraft()">
+            </div>
+            <div class="doc-field">
+              <label>Due Date</label>
+              <input type="date" id="dueDate" onchange="autoSaveDraft()">
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- ACTIONS -->
-      <div class="actions">
-        <button class="btn-preview" onclick="previewInvoice()">Preview</button>
-        <button class="btn-pdf" onclick="savePDF()">Save PDF</button>
-        <button class="btn-print" onclick="printInvoice()">Print</button>
-        <button class="btn-reset" onclick="resetInvoice()">Reset</button>
+        <!-- BODY -->
+        <div class="invoice-body">
+          <div class="parties">
+            <div class="to">
+              <h3>Bill To</h3>
+              <input type="text" id="clientName" placeholder="Client Name / Business Name" oninput="autoSaveDraft()">
+              <input type="text" id="clientAddress" placeholder="Address line" oninput="autoSaveDraft()">
+              <input type="text" id="clientEmail" placeholder="Email address" oninput="autoSaveDraft()">
+              <input type="text" id="clientPhone" placeholder="Phone number" oninput="autoSaveDraft()">
+            </div>
+          </div>
+
+          <div class="items-section">
+            <table id="itemsTable">
+              <thead>
+                <tr>
+                  <th class="col-no">#</th>
+                  <th class="col-desc">Description</th>
+                  <th class="col-qty">Qty</th>
+                  <th class="col-rate">Rate</th>
+                  <th class="col-amount">Amount</th>
+                  <th class="col-action">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="itemsBody">
+              </tbody>
+            </table>
+            <div class="item-controls">
+              <button class="btn-add" onclick="addItem()">+ Add Item</button>
+              <button class="btn-clear-items" onclick="clearAllItems()">Clear Items</button>
+            </div>
+          </div>
+
+          <div class="totals-section">
+            <div class="totals-left">
+              <div class="form-group">
+                <label>Notes & Terms</label>
+                <textarea id="notes" rows="3" placeholder="Thank you for your business. Payment due within 30 days." oninput="autoSaveDraft()"></textarea>
+              </div>
+
+              <!-- Bank Details Display Block -->
+              <div class="bank-details-box" id="bankDetailsDisplay">
+                <div class="bank-title">Bank Transfer Details</div>
+                <div class="bank-info-grid">
+                  <div><span>Bank Name:</span> <strong id="dispBankName">Commercial Bank</strong></div>
+                  <div><span>Account Name:</span> <strong id="dispAccName">Lenzora Graphics</strong></div>
+                  <div><span>Account No:</span> <strong id="dispAccNo">8009123456</strong></div>
+                  <div><span>Branch / SWIFT:</span> <strong id="dispBranch">Colombo / COMBPXLK</strong></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="totals-right">
+              <div class="total-row">
+                <span>Subtotal</span>
+                <span id="subtotal">0.00</span>
+              </div>
+              <div class="total-row discount-row">
+                <div class="discount-label-group">
+                  <span>Discount</span>
+                  <button type="button" class="type-toggle-btn" id="discountTypeBtn" onclick="toggleDiscountType()">%</button>
+                </div>
+                <span>
+                  <input type="number" id="discount" value="0" min="0" step="any" oninput="calcTotals(); autoSaveDraft()">
+                  <span id="discountUnitLabel">%</span>
+                </span>
+              </div>
+              <div class="total-row">
+                <span>
+                  <input type="text" id="taxLabel" value="Tax" class="inline-label-input" oninput="calcTotals(); autoSaveDraft()" placeholder="Tax Name"> (%)
+                </span>
+                <span>
+                  <input type="number" id="tax" value="0" min="0" max="100" step="any" oninput="calcTotals(); autoSaveDraft()"> %
+                </span>
+              </div>
+              <div class="total-row grand-total">
+                <span>Total</span>
+                <span id="total">0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="invoice-footer">
+          <div class="footer-content">
+            <div class="footer-col">
+              <h4>Contact</h4>
+              <p id="dispContactPhone">+94 76 1736 756</p>
+              <p id="dispContactEmail">contact@lenzora.com</p>
+            </div>
+            <div class="footer-col footer-card">
+              <img src="Lenzora Card.png" alt="Payment Cards" class="footer-card-img" id="footerCardImg">
+            </div>
+          </div>
+        </div>
+
+        <!-- ACTIONS BAR -->
+        <div class="actions">
+          <button class="btn-preview" onclick="previewInvoice()">👁️ Preview</button>
+          <button class="btn-pdf" onclick="savePDF()">📥 Direct PDF</button>
+          <button class="btn-print" onclick="printInvoice()">🖨️ Print</button>
+          <button class="btn-save-hist" onclick="saveCurrentInvoiceToHistory()">💾 Save to History</button>
+          <button class="btn-reset" onclick="resetInvoice()">🔄 Reset</button>
+        </div>
       </div>
-    </div>
+    </main>
   </div>
 
+  <!-- PREVIEW MODAL -->
   <div class="modal" id="previewModal">
     <div class="modal-content">
       <span class="close" onclick="closePreview()">&times;</span>
+      <div class="preview-actions">
+        <button class="btn-pdf" onclick="savePDF()">📥 Download PDF</button>
+        <button class="btn-print" onclick="printInvoice()">🖨️ Print</button>
+      </div>
       <div id="previewArea"></div>
+    </div>
+  </div>
+
+  <!-- COMPANY & BANK SETTINGS MODAL -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-content modal-md">
+      <span class="close" onclick="closeSettingsModal()">&times;</span>
+      <h2>⚙️ Company & Bank Settings</h2>
+      <p class="modal-subtitle">Customize your brand details, logo, and payment bank account details.</p>
+      
+      <form id="settingsForm" onsubmit="saveCompanySettings(event)">
+        <div class="settings-grid">
+          <div class="form-section">
+            <h3>Company Branding</h3>
+            <div class="form-group">
+              <label>Company Name</label>
+              <input type="text" id="cfgCompanyTitle" value="Lenzora" required>
+            </div>
+            <div class="form-group">
+              <label>Tagline / Subheader</label>
+              <input type="text" id="cfgCompanyTagline" value="Invoice / Receipt">
+            </div>
+            <div class="form-group">
+              <label>Contact Phone</label>
+              <input type="text" id="cfgContactPhone" value="+94 76 1736 756">
+            </div>
+            <div class="form-group">
+              <label>Contact Email</label>
+              <input type="text" id="cfgContactEmail" value="contact@lenzora.com">
+            </div>
+            <div class="form-group">
+              <label>Custom Brand Logo Image</label>
+              <input type="file" id="cfgLogoFile" accept="image/*" onchange="handleLogoUpload(this)">
+              <div class="logo-preview-box">
+                <img src="Lenzora logo.png" id="cfgLogoPreview" alt="Logo Preview">
+                <button type="button" class="btn-sm-danger" onclick="resetLogoToDefault()">Reset Logo</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Bank Account Details (Invoice Footer)</h3>
+            <div class="form-group">
+              <label>Bank Name</label>
+              <input type="text" id="cfgBankName" value="Commercial Bank">
+            </div>
+            <div class="form-group">
+              <label>Account Name</label>
+              <input type="text" id="cfgAccName" value="Lenzora Graphics">
+            </div>
+            <div class="form-group">
+              <label>Account Number</label>
+              <input type="text" id="cfgAccNo" value="8009123456">
+            </div>
+            <div class="form-group">
+              <label>Branch / SWIFT Code</label>
+              <input type="text" id="cfgBranch" value="Colombo / COMBPXLK">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer-btns">
+          <button type="button" class="btn-secondary" onclick="closeSettingsModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- INVOICE HISTORY DRAWER -->
+  <div class="drawer-overlay" id="historyOverlay" onclick="closeHistoryDrawer()"></div>
+  <div class="drawer" id="historyDrawer">
+    <div class="drawer-header">
+      <h3>📜 Saved Invoices History</h3>
+      <span class="close-drawer" onclick="closeHistoryDrawer()">&times;</span>
+    </div>
+    <div class="drawer-body">
+      <div class="search-box">
+        <input type="text" id="historySearchInput" placeholder="Search by Invoice No, Client..." oninput="renderHistoryList()">
+      </div>
+      <div class="history-list" id="historyList">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn-sm-danger" onclick="clearAllHistory()">Clear All History</button>
     </div>
   </div>
 
